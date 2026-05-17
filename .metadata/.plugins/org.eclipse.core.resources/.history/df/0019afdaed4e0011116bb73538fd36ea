@@ -1,0 +1,13 @@
+package MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class RabbitMQConfig {
+
+	public static void main(String[] args) {
+		SpringApplication.run(RabbitMQConfig.class, args);
+	}
+
+}

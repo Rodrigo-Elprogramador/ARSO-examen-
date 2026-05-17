@@ -1,0 +1,43 @@
+import org.glassfish.jersey.server.ResourceConfig;
+import jakarta.ws.rs.ApplicationPath;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+import com.rabbitmq.client.ConnectionFactory;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import java.util.Map;
+
+@Path("/proxy")
+@Produces(MediaType.APPLICATION_JSON)
+public class ProxyController {
+
+    private static final String EXCHANGE = "directorio.exchange";
+    private static final String ROUTING_KEY = "crear.fichero";
+
+    @POST
+    @Path("/fichero")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response crearFichero(Map<String, String> body) {
+        try {
+            ConnectionFactory factory = new ConnectionFactory();
+            factory.setHost("localhost");
+
+            ObjectMapper mapper = new ObjectMapper();
+            String mensaje = mapper.writeValueAsString(body);
+
+            try (Connection connection = factory.newConnection();
+                 Channel channel = connection.createChannel()) {
+                channel.exchangeDeclare(EXCHANGE, "direct", true);
+                channel.basicPublish(EXCHANGE, ROUTING_KEY, null, mensaje.getBytes());
+            }
+
+            return Response.ok(Map.of("mensaje", "Solicitud enviada: " + body.get("nombre"))).build();
+
+        } catch (Exception e) {
+            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+        }
+    }
+}

@@ -1,0 +1,43 @@
+package MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen.rest;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen.service.DirectorioService;
+
+import java.io.IOException;
+import java.util.*;
+
+@RestController
+@RequestMapping("/directorio")
+@Tag(name = "Directorio", description = "Gestión de directorio del sistema de ficheros")
+public class DirectorioController {
+
+	@Autowired
+    private final DirectorioService directorioService;
+
+    public DirectorioController(DirectorioService directorioService) {
+        this.directorioService = directorioService;
+    }
+
+    @PostMapping("/fichero")
+    @Operation(summary = "Crear un fichero")
+    public void crearFichero(@RequestParam String nombre, @RequestParam String contenido) throws IOException {
+        directorioService.crearFichero(nombre, contenido);
+    }
+
+    @GetMapping
+    @Operation(summary = "Listar directorio")
+    public List<String> listar() throws IOException {
+        return directorioService.listar();
+    }
+
+    @GetMapping("/{nombre}")
+    @Operation(summary = "Info de un elemento")
+    public Map<String, Object> getInfo(@PathVariable String nombre) throws IOException {
+        return directorioService.getInfo(nombre);
+    }
+}

@@ -1,0 +1,66 @@
+package MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen.rest;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.Link;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
+import org.springframework.web.bind.annotation.*;
+
+import MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen.dto.FicheroDTO;
+import MartinezOlmos_Rodrigo_examen.MartinezOlmos_Rodrigo_examen.service.DirectorioService;
+
+import java.io.IOException;
+import java.util.*;
+import java.util.stream.Collectors;
+
+// curl correctos:
+// curl -X POST http://localhost:8081/directorio/fichero -H "Content-Type: application/json" -d "{\"nombre\":\"test.txt\",\"contenido\":\"hola\"}"
+// curl http://localhost:8081/directorio
+// curl http://localhost:8081/directorio/test.txt
+
+// curl errores:
+// curl http://localhost:8081/directorio/noexiste.txt  -> 404
+// curl -X POST http://localhost:8081/directorio/fichero -H "Content-Type: application/json" -d "{\"nombre\":\"\",\"contenido\":\"hola\"}"  -> 400
+
+@RestController
+@RequestMapping("/directorio")
+@Tag(name = "Directorio", description = "Gestión de directorio del sistema de ficheros")
+public class DirectorioController {
+
+    @Autowired
+    private DirectorioService directorioService;
+
+    @PostMapping("/fichero")
+    @Operation(summary = "Crear un fichero")
+    public EntityModel<Map<String, String>> crearFichero(@Valid @RequestBody FicheroDTO dto) throws IOException {
+        directorioService.crearFichero(dto.getNombre(), dto.getContenido());
+        Map<String, String> resp = Map.of("mensaje", "Fichero creado: " + dto.getNombre());
+        return EntityModel.of(resp,
+                linkTo(methodOn(DirectorioController.class).getInfo(dto.getNombre())).withSelfRel(),
+                linkTo(methodOn(DirectorioController.class).listar()).withRel("directorio"));
+    }
+
+    @GetMapping
+    @Operation(summary = "Listar directorio")
+    public CollectionModel<EntityModel<String>> listar() throws IOException {
+        List<EntityModel<String>> lista = directorioService.listar().stream()
+                .map(nombre -> EntityModel.of(nombre,
+                        linkTo(methodOn(DirectorioController.class).getInfo(nombre)).withSelfRel()))
+                .collect(Collectors.toList());
+        return CollectionModel.of(lista,
+                linkTo(methodOn(DirectorioController.class).listar()).withSelfRel());
+    }
+
+    @GetMapping("/{nombre}")
+    @Operation(summary = "Info de un elemento")
+    public EntityModel<Map<String, Object>> getInfo(@PathVariable String nombre) throws IOException {
+        Map<String, Object> info = directorioService.getInfo(nombre);
+        return EntityModel.of(info,
+                linkTo(methodOn(DirectorioController.class).getInfo(nombre)).withSelfRel(),
+                linkTo(methodOn(DirectorioController.class).listar()).withRel("directorio"));
+    }
+}
